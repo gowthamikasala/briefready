@@ -1,9 +1,25 @@
 @import "tailwindcss";
-body{background:#E9ECF2;color:#1B1F5E;font-family:'IBM Plex Sans',sans-serif}
-h1,h2,.display{font-family:'Bricolage Grotesque',sans-serif;line-height:1.1}
+body{background:#dfe5ee;color:#141a4a;font-family:'IBM Plex Sans',sans-serif}
+h1,h2,.brand,.stamp{font-family:'Bricolage Grotesque',sans-serif;line-height:1.05}
+h1{font-size:clamp(2.2rem,5vw,3.8rem);letter-spacing:-.02em;margin:1.5rem 0}
 h2{font-size:1.4rem;margin:1.5rem 0 .6rem}
-.paper{background:#fff repeating-linear-gradient(#fff 0 39px,#D6DCEB 39px 40px);border-left:3px solid #E8857E;padding:40px 24px;line-height:40px;font-size:1.15rem;box-shadow:0 18px 40px #1b1f5e2e;white-space:pre-wrap;overflow-wrap:anywhere}
-.btn{border:2px solid #1B1F5E;border-radius:4px;background:#fff;padding:.55rem 1.1rem;font-weight:600;box-shadow:3px 3px 0 #1B1F5E;cursor:pointer}
-.pri{background:#1B1F5E;color:#fff;box-shadow:3px 3px 0 #FFE45C}
-.card{background:#fff;border-bottom:1px solid #D6DCEB;padding:.9rem 1rem}
-.field{width:100%;background:#fff;border:1px solid #9AA3C0;border-radius:4px;padding:.55rem}
+.wrap{max-width:72rem;margin:auto;padding:1.25rem}
+.brand{font-size:1.3rem;background:linear-gradient(transparent 55%,#ffe45c 55%);width:max-content}
+.lead{font-size:1.2rem;max-width:32rem}
+.steps{list-style:decimal;margin:1.5rem 1.2rem;line-height:2}
+.paper{background:#fff repeating-linear-gradient(#fff 0 39px,#d6dceb 39px 40px);background-attachment:local;border-left:3px solid #e8857e;padding:40px 24px;line-height:40px;font-size:1.15rem;box-shadow:0 18px 40px #141a4a2e;white-space:pre-wrap;overflow-wrap:anywhere}
+.btn{display:inline-block;border:2px solid #141a4a;border-radius:4px;background:#fff;color:#141a4a;padding:.5rem 1rem;font-weight:600;box-shadow:3px 3px 0 #141a4a;cursor:pointer}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #141a4a}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.pri{background:#141a4a;color:#fff;box-shadow:3px 3px 0 #ffe45c}
+.verdict{display:flex;flex-wrap:wrap;gap:1.5rem;align-items:center;background:#fff;padding:1.5rem;margin-top:1rem;border-top:6px solid #141a4a}
+.stamp{color:#b3261e;border:4px double;padding:.6rem 1rem;font-size:1.8rem;transform:rotate(-3deg)}
+.stamp.go{color:#166534}
+.grow{flex:1;min-width:14rem}
+progress{width:100%;height:.8rem;accent-color:#166534}
+.card{background:#fff;border-bottom:1px solid #d6dceb;border-left:4px solid transparent;padding:.9rem 1rem;margin-bottom:.4rem}
+button.card:hover{border-left-color:#ffe45c}
+.tag{border:1.5px solid;border-radius:3px;padding:0 .4rem;font-size:.85rem}
+.field{width:100%;min-width:0;background:#fff;border:1px solid #6b7399;border-radius:4px;padding:.55rem}
+:focus-visible{outline:3px solid #b3261e;outline-offset:2px}
+@media print{header,nav,.btn,.verdict{display:none!important}body{background:#fff}}

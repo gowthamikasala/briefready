@@ -1,4 +1,11 @@
 # BriefReady
+
+**Live demo:** https://briefready-three-orcin.vercel.app
+
+Built by Gowthami Kasala (individual participant).
+
+**Quick try:** click "Clothing shop sample", then "Review this request".
+
 Paste a client's message and see what is agreed, unclear and missing before work starts.
 
 ## How it works

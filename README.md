@@ -23,4 +23,6 @@ Quote checks, Gap Check, decision impact notes, editable brief and checklist, pr
 Google Gemini API, Vercel, FastAPI, Pydantic, HTTPX, React, Vite, Tailwind CSS, Google Fonts. Code and documents were written with help from Claude (Anthropic).
 
 ## Limitations
-English text, mainly website and app requests. Drafts are lost on refresh. The rate limit is basic. A brief is not a contract.
+English text, mainly website and app requests. Drafts are saved in this browser only. The rate limit is basic. A brief is not a contract.
+
+See ARCHITECTURE.md for design decisions and differences from the Round 1 plan.

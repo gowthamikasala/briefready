@@ -72,13 +72,13 @@ function App() {
         {Object.entries(SAMPLES).map(([n, s]) => <button key={n} className="btn" onClick={() => setText(s)}>{n} sample</button>)}</div>
       {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}</div></main>;
 
+  const value = i => edits[i.title] ?? i.title;
   const open = [...result.items.filter(i => i.status === "Unclear").map(i => ({ key: i.title, q: `What exactly do you mean by “${i.quote || i.title}”?`, why: i.why })),
     ...result.missing.map(m => ({ key: m.topic, q: m.question, why: "Affects " + m.impact.join(", ") }))];
   const level = o => ["payments", "pages", "deadline"].includes(o.key) ? "High" : "Medium";
   open.sort((a, b) => level(a).localeCompare(level(b)));
   const said = re => result.items.filter(i => re.test(i.title + " " + i.quote)).map(i => `${value(i)} [${i.status}]`).join("; ") || "To be confirmed";
   const sections = [["Constraints (time, budget)", said(/deadline|date|quick|soon|days|week|budget|₹/i)], ["Responsibilities", said(/photo|content|provide|send|supply/i)], ["Definition of done", said(/done|approv|sign.?off/i)]];
-  const value = i => edits[i.title] ?? i.title;
   const brief = ["PROJECT BRIEF", "Client's message: " + text, ...result.items.map(i => `[${i.status}] ${value(i)}${i.sentence ? ` (client: "${i.sentence}")` : ""}`), ...result.missing.map(m => `[Missing] ${m.question}`), ...sections.map(([h, v]) => `${h}: ${v}`)].join("\n");
   const message = "Hi! Before I start, could you confirm:\n" + open.map((o, n) => `${n + 1}. ${o.q}`).join("\n");
 

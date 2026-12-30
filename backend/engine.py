@@ -6,22 +6,33 @@ VAGUE = ["modern", "simple", "quickly", "soon", "asap", "beautiful", "attractive
 HEDGE = r"\b(not|no|don['’]?t|never|without|maybe|might|perhaps|possibly|if)\b"
 INJECTION = r"ignore (all |any |the )?(previous |above |your )?instructions|mark (every|all|everything)"
 FEATURES = ["e-commerce website", "portfolio website", "website", "mobile app", "app",
-            "contact page", "contact form", "gallery", "login", "online payments", "registration"]
+            "online ordering", "online payment", "contact page", "contact form", "gallery", "login", "online payments", "registration"]
 # topic: (words showing the request settles it, question, affected work)
 TOPICS = {
     "payments": (r"pay|checkout|upi", "Should people pay online?",
                  ["checkout", "payment setup", "failed-payment testing", "order confirmation"]),
     "pages": (r"\bpages?\b|screens?", "Which pages or screens do you need?",
               ["design", "build", "testing"]),
-    "deadline": (r"\d{1,2}(st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|within \d+",
+    "deadline": (r"\b\d{1,2}(st|nd|rd|th)?\s+(of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)"
+                 r"|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b"
+                 r"|\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b|\b(in|within)\s+\d+\s+(day|week|month)s?\b",
                  "What exact date do you need it by?", ["schedule", "scope"]),
     "content": (r"photos?|images?|content|descriptions?", "Who will provide photos and text?",
                 ["page layout", "launch"]),
-    "budget": (r"budget|₹|\$|\brs\.?\s?\d", "What is your budget?", ["scope"]),
+    "budget": (r"budget|₹|\$|\brs\.?\s?\d|\binr\b|\d\s*(rupees|usd)\b", "What is your budget?", ["scope"]),
     "done": (r"done when|approv|sign.?off", "Who approves it, and what counts as finished?",
              ["acceptance"]),
 }
 SELLING = r"e-?commerce|\bshop\b|store|sell|order|ticket|fee"
+
+UNSURE = r"\b(maybe|might|perhaps|possibly|if|not sure|not only|don['’]?t know)\b"
+NEGATED = r"\b(no|without|(don['’]?t|do not|does not|doesn['’]?t)\s+(need|want|add|include))(\s+(a|an|any|the))?\s*$"
+VAGUE_Q = {"modern": "What does “modern” mean to you? Please share two websites you like.",
+           "simple": "What should “simple” leave out? Name the must-have features.",
+           "asap": "Which exact date does “ASAP” mean?", "quickly": "Which exact date does “quickly” mean?",
+           "soon": "Which exact date does “soon” mean?"}
+IMPACT = {"modern": ["design", "approval"], "simple": ["scope", "design"],
+          "asap": ["schedule", "scope"], "quickly": ["schedule", "scope"], "soon": ["schedule", "scope"]}
 
 def _pattern(text):
     words = r"\s+".join(map(re.escape, text.split()))
@@ -41,16 +52,26 @@ def find_evidence(request, quote):
 
 def classify(request, title, quote):
     sentence = find_evidence(request, quote)
+    status, why = "Confirmed", "The client's exact words were found."
     if sentence is None:
         status, why = "Unclear", "The quote was not found in the request."
-    elif re.search(HEDGE, sentence, re.I):
-        status, why = "Unclear", "The sentence has a 'not' or 'maybe'. Check the meaning."
-    elif any(re.search(_pattern(v), quote, re.I) for v in VAGUE):
-        status, why = "Unclear", "This wording is open to interpretation."
     else:
-        status, why = "Confirmed", "The client's exact words were found."
+        clause = next((c for c in re.split(r"[,;]|\bbut\b", sentence, flags=re.I)
+                       if re.search(_pattern(quote), c, re.I)), sentence)
+        before = clause[:re.search(_pattern(quote), clause, re.I).start()]
+        if re.search(UNSURE, sentence, re.I):
+            status, why = "Unclear", "The client sounds unsure. Check the meaning."
+        elif re.search(NEGATED, before, re.I) or re.match(r"no\s", quote, re.I):
+            status, why = "Excluded", "The client said this is not wanted."
+        elif re.search(HEDGE, clause, re.I):
+            status, why = "Unclear", "This part has a 'not' or 'never'. Check the meaning."
+        elif any(re.search(_pattern(v), quote, re.I) for v in VAGUE):
+            status, why = "Unclear", "This wording is open to interpretation."
+    word = next((v for v in VAGUE if re.search(_pattern(v), quote, re.I)), "")
     return {"title": title, "quote": quote if sentence else "", "sentence": sentence or "",
-            "status": status, "why": why}
+            "status": status, "why": why,
+            "question": VAGUE_Q.get(word, f"What exactly do you mean by “{quote}”?"),
+            "impact": IMPACT.get(word, ["scope", "build", "testing"])}
 
 def rule_candidates(request):
     """Fallback used when the AI service is unavailable."""
@@ -75,20 +96,37 @@ def missing(request):
 
 def gap_check(request, plan):
     """A planned line is Matched only if the client's words support the whole line."""
-    return [{"item": p, "status": "Matched" if classify(request, p, p)["status"] == "Confirmed"
-             else "Proposed"} for p in (x.strip() for x in plan) if p]
+    out = []
+    for p in (x.strip() for x in plan):
+        if not p:
+            continue
+        forms = [p, p + "s"] + ([p[:-1]] if p.lower().endswith("s") else [])
+        found = [classify(request, p, f)["status"] for f in forms]
+        status = "Matched" if "Confirmed" in found else "Excluded" if "Excluded" in found else "Proposed"
+        out.append({"item": p, "status": status})
+    return out
+
+SETTLED = ("Confirmed", "Excluded")
+
+def score(result):
+    result["agreed"] = sum(i["status"] in SETTLED for i in result["items"])
+    result["total"] = len(result["items"]) + len(result["missing"])
+    result["ready"] = result["total"] > 0 and result["agreed"] == result["total"]
+    planned = [p["item"].lower().rstrip("s") for p in result["plan"]]
+    result["overlooked"] = [i["title"] for i in result["items"] if planned and i["status"] == "Confirmed"
+                            and not any(p in i["quote"].lower() or i["quote"].lower().rstrip("s") in p for p in planned)]
+    return result
 
 def analyse(request, candidates=None, plan=()):
     used_ai = candidates is not None
-    items = [classify(request, c["title"], c["quote"])
-             for c in (candidates if used_ai else rule_candidates(request))]
-    gaps = missing(request)
-    confirmed = sum(i["status"] == "Confirmed" for i in items)
-    unclear = len(items) - confirmed
-    return {"items": items, "missing": gaps, "plan": gap_check(request, plan),
-            "source": "ai" if used_ai else "rules",
-            "agreed": confirmed, "total": confirmed + unclear + len(gaps),
-            "ready": not unclear and not gaps}
+    items, titles = [], set()
+    for c in (candidates if used_ai else rule_candidates(request)):
+        title = c["title"] if c["title"] not in titles else f'{c["title"]} ({c["quote"]})'[:80]
+        if title not in titles:
+            titles.add(title)
+            items.append(classify(request, title, c["quote"]))
+    return score({"items": items, "missing": missing(request), "plan": gap_check(request, plan),
+                  "source": "ai" if used_ai else "rules"})
 
 def record_reply(result, key, reply):
     """Apply a client's later answer to one open item (by title or topic)."""
@@ -101,14 +139,15 @@ def record_reply(result, key, reply):
         result["missing"].remove(gap)
         target = {"title": key.capitalize()}
         result["items"].append(target)
-    unsure = re.search(r"\b(maybe|might|perhaps|possibly|not sure|don['’]?t know)\b", reply, re.I)
+    unsure = (len(reply) < 2 and not reply.isdigit()) or re.search(
+        r"\b(maybe|might|perhaps|possibly|not sure|not yet|not decided|no idea|tbd|later|will (tell|confirm|let)"
+        r"|let me|(don['’]?t|do not) (know|have))\b|^[\W_]+$", reply, re.I)
     target.update(quote=reply, sentence=reply, source="client reply",
                   status="Unclear" if unsure else "Confirmed",
-                  why="The reply is still unsure." if unsure else "Recorded client reply.")
-    result["agreed"] = sum(i["status"] == "Confirmed" for i in result["items"])
-    result["total"] = len(result["items"]) + len(result["missing"])
-    result["ready"] = result["agreed"] == result["total"]
-    return result
+                  why="The reply does not settle this yet." if unsure else "Recorded client reply.",
+                  question=f"Can you give a definite answer on {target['title'].lower()}?",
+                  impact=(gap or target).get("impact", ["scope"]))
+    return score(result)
 
 def tidy(request, found):
     """Split leading vague adjectives from the thing asked for, and drop double counts."""

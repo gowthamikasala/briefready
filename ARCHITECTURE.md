@@ -22,4 +22,4 @@ Google Gemini API, Vercel, FastAPI, Pydantic, HTTPX, React, Vite, Tailwind CSS, 
 Claude (Anthropic) helped plan the project and write code, design and documents, including the Round 2 fixes and redesign.
 
 ## Contribution
-Gowthami Kasala, individual participant: [describe truthfully what you did yourself]
+Gowthami Kasala, individual participant: Idea and Round 1 plan, design choices and approval, GitHub, Vercel and AI key setup, deployment and live checks.

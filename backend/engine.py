@@ -109,3 +109,18 @@ def record_reply(result, key, reply):
     result["total"] = len(result["items"]) + len(result["missing"])
     result["ready"] = result["agreed"] == result["total"]
     return result
+
+def tidy(request, found):
+    """Split leading vague adjectives from the thing asked for, and drop double counts."""
+    lead = r"^(?:(?:a|an|the)\s+)?(?:(?:%s)[\s,]+(?:and\s+)?)+" % "|".join(VAGUE)
+    out = []
+    for c in found:
+        quote = re.sub(lead, "", c["quote"], flags=re.I).strip()
+        title = re.sub(lead, "", c["title"], flags=re.I).strip()
+        if quote and title:
+            out.append({"title": title[0].upper() + title[1:], "quote": quote})
+    for c in rule_candidates(request):
+        word = c["quote"].lower()
+        if word in VAGUE and not any(re.search(_pattern(word), o["quote"], re.I) for o in out):
+            out.append(c)
+    return list({o["quote"].lower(): o for o in out}.values())

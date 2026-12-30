@@ -30,10 +30,8 @@ def analyse(data: AnalyseIn, http: Request):
         raise HTTPException(429, "Too many requests. Wait a minute and try again.")
     hits[ip].append(now)
     found = ai.extract(data.request)
-    if found:  # vague words are always checked by our own rules too
-        seen = {c["quote"].lower() for c in found}
-        found += [c for c in engine.rule_candidates(data.request)
-                  if c["quote"].lower() in engine.VAGUE and c["quote"].lower() not in seen]
+    if found:
+        found = engine.tidy(data.request, found)
     return build(data, found)
 
 @app.post("/api/reply")

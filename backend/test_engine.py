@@ -35,3 +35,10 @@ def test_planned_login_is_proposed():
 def test_fallback_works_without_ai():
     result = analyse(SHOP)
     assert result["source"] == "rules" and result["agreed"] == 1 and not result["ready"]
+
+def test_vague_adjective_does_not_hide_the_deliverable():
+    from engine import tidy
+    found = tidy(SHOP, [{"title": "Modern e-commerce website", "quote": "modern e-commerce website"}])
+    result = analyse(SHOP, found)
+    states = {i["quote"].lower(): i["status"] for i in result["items"]}
+    assert states["e-commerce website"] == "Confirmed" and states["modern"] == "Unclear"
